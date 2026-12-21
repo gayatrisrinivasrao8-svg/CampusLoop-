@@ -8,14 +8,17 @@ const registerStudent = async (userData) => {
   const existingStudent = await Student.findOne({ email });
 
   if (existingStudent) {
-    throw new Error("Student with this email already exists");
+    const error = new Error("Student with this email already exists");
+    error.statusCode = 409;
+
+    throw error;
   }
 
   //hash the password
   const passwordHash = await argon2.hash(password);
 
   //create account
-  const student = await Student.create({  
+  const student = await Student.create({
     name,
     email,
     passwordHash,
