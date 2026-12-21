@@ -1,5 +1,6 @@
 const express = require("express");
 const authRoutes = require("./modules/auth/auth.routes");
+const errorHandler = require("../src/middleware/error.middleware")
 
 const app = express();
 
@@ -17,6 +18,9 @@ app.use((req, res) => {
     message: `Route not found: ${req.method} ${req.originalUrl}`,
   });
 });
+
+//centralized error handler (always last)
+app.use(errorHandler);
 
 
 module.exports = app;
