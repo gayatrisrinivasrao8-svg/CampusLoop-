@@ -21,4 +21,15 @@ const registerSchema = z.object({
   collegeId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid college ID"),
 });
 
-module.exports = { registerSchema };
+//login validation
+const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Please provide a valid email address")
+    .toLowerCase(),
+
+  password: z.string().min(1, "Password is required"),
+});
+
+module.exports = { registerSchema, loginSchema };
