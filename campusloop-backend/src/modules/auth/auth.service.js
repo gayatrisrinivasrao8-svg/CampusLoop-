@@ -1,5 +1,6 @@
 const argon2 = require("argon2");
 const Student = require("../students/student.model");
+const { generateAccessToken } = require("../../utils/token");
 
 const registerStudent = async (userData) => {
   const { name, email, password, collegeId } = userData;
@@ -37,4 +38,43 @@ const registerStudent = async (userData) => {
 //   throw new Error("Invalid email or password");
 // }
 
-module.exports = { registerStudent };
+const loginStudent = async ({ email, password }) => {
+  // Find student and retrieve passwordHash
+  const student = await Student.findOne({ email }).select("+passwordHash");
+
+  if (!student) {
+    const error = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  // Check account status
+  if (student.accountStatus !== "active") {
+    const error = new Error("Your account has been suspended");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // Verify password with Argon2
+  const isPasswordValid = await argon2.verify(student.passwordHash, password);
+
+  if (!isPasswordValid) {
+    const error = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  //update last login
+  student.lastLoginAt = new Date();
+  await student.save();
+
+  // Generate JWT access token
+  const accessToken = generateAccessToken(student);
+
+  return {
+    student,
+    accessToken,
+  };
+};
+
+module.exports = { registerStudent, loginStudent };
