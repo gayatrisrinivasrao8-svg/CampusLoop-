@@ -2,9 +2,14 @@ const {
   registerStudent,
   loginStudent,
   refreshStudentSession,
+  revokeStudentSession,
+  revokeAllStudentSessions,
 } = require("./auth.service");
 
-const { getRefreshCookieOptions } = require("../../utils/cookie");
+const {
+  getRefreshCookieOptions,
+  getClearRefreshCookieOptions,
+} = require("../../utils/cookie");
 
 const env = require("../../config/env");
 const Student = require("../students/student.model");
@@ -113,4 +118,31 @@ const getMe = async (req, res) => {
   });
 };
 
-module.exports = { register, login, refresh, getMe };
+const logout = async (req, res) => {
+  await revokeStudentSession(req.user.id, req.user.sessionId);
+
+  // Clear refresh token cookie
+  res.clearCookie("campusloopRefreshToken", getClearRefreshCookieOptions());
+
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+};
+
+const logoutAll = async (req, res) => {
+  const sessionsRevoked = await revokeAllStudentSessions(req.user.id);
+
+  // Clear current device's refresh token cookie
+  res.clearCookie("campusloopRefreshToken", getClearRefreshCookieOptions());
+getClearRefreshCookieOptions
+  return res.status(200).json({
+    success: true,
+    message: "Logged out from all devices successfully",
+    data: {
+      sessionsRevoked,
+    },
+  });
+};
+
+module.exports = { register, login, refresh, getMe, logout, logoutAll };

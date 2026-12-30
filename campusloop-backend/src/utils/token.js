@@ -2,7 +2,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const env = require("../config/env");
 
-const generateAccessToken = (student) => {
+const generateAccessToken = (student, sessionId) => {
   return jwt.sign(
     {
       role: student.role,
@@ -11,7 +11,7 @@ const generateAccessToken = (student) => {
     },
     env.JWT_ACCESS_SECRET,
     {
-      subject: student._id.toString(),  
+      subject: student._id.toString(),
       expiresIn: env.JWT_ACCESS_EXPIRES_IN,
       algorithm: "HS256",
     },
@@ -27,7 +27,7 @@ const generateRefreshToken = (student, sessionId) => {
       sid: sessionId.toString(),
     },
     env.JWT_REFRESH_SECRET,
-    {
+    { 
       subject: student._id.toString(),
       expiresIn: env.JWT_REFRESH_EXPIRES_IN,
       algorithm: "HS256",
@@ -37,11 +37,13 @@ const generateRefreshToken = (student, sessionId) => {
 };
 
 // Hash refresh token before storing it
+
 const hashToken = (token) => {
   return crypto.createHash("sha256").update(token).digest("hex");
 };
 
 // Compare token hash safely
+
 const tokenHashMatches = (storedHash, token) => {
   if (!storedHash) return false;
 
