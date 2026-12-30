@@ -2,26 +2,23 @@ const jwt = require("jsonwebtoken");
 
 const env = require("../config/env");
 const ApiError = require("../utils/ApiError");
+const asyncHandler = require("../utils/asynchandler");
 
+const Session = require("../modules/sessions/session.model");
 
-const authenticate = (req, res, next) => {
-
+const authenticate = asyncHandler(async (req, res, next) => {
   // Step 1: Get authorization header
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
-    return next(
-      new ApiError(401, "Access token is required")
-    );
+    throw new ApiError(401, "Access token is required");
   }
 
   // Step 2: Extract Bearer token
   const match = authHeader.match(/^Bearer\s+(\S+)$/i);
 
   if (!match) {
-    return next(
-      new ApiError(401, "Invalid authorization format")
-    );
+    throw new ApiError(401, "Invalid authorization format");
   }
 
   const token = match[1];
@@ -30,44 +27,51 @@ const authenticate = (req, res, next) => {
   let decoded;
 
   try {
-    decoded = jwt.verify(
-      token,
-      env.JWT_ACCESS_SECRET,
-      {
-        algorithms: ["HS256"],
-      }
-    );
+    decoded = jwt.verify(token, env.JWT_ACCESS_SECRET, {
+      algorithms: ["HS256"],
+    });
   } catch (error) {
     if (error.name === "TokenExpiredError") {
-      return next(
-        new ApiError(401, "Access token has expired")
-      );
+      throw new ApiError(401, "Access token has expired");
     }
 
-    return next(
-      new ApiError(401, "Invalid access token")
-    );
+    throw new ApiError(401, "Invalid access token");
   }
 
   // Step 4: Validate token payload
   if (
     !decoded.sub ||
+    !decoded.sid ||
     decoded.tokenType !== "access" ||
     !["student", "admin"].includes(decoded.role)
   ) {
-    return next(
-      new ApiError(401, "Invalid access token")
+    throw new ApiError(401, "Invalid access token");
+  }
+
+  // Step 5: Check whether session is still active
+  const activeSession = await Session.exists({
+    _id: decoded.sid,
+    studentId: decoded.sub,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!activeSession) {
+    throw new ApiError(
+      401,
+      "Session has been revoked or expired. Please login again.",
     );
   }
 
-  // Step 5: Attach authenticated student to request
+  // Step 6: Attach authenticated user information
   req.user = {
     id: decoded.sub,
     role: decoded.role,
+    sessionId: decoded.sid,
   };
 
-  // Step 6: Continue to next middleware/controller
+  // Step 7: Continue
   next();
-};
+});
 
 module.exports = { authenticate };
