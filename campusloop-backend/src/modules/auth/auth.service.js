@@ -207,4 +207,45 @@ const refreshStudentSession = async (refreshToken) => {
   };
 };
 
-module.exports = { registerStudent, loginStudent, refreshStudentSession };
+// Logout from current device
+const revokeStudentSession = async (studentId, sessionId) => {
+  const result = await Session.updateOne(
+    {
+      _id: sessionId,
+      studentId: studentId,
+      revokedAt: null,
+    },
+    {
+      $set: {
+        revokedAt: new Date(),
+      },
+    },
+  );
+
+  return result.modifiedCount > 0;
+};
+
+// Logout from all devices
+const revokeAllStudentSessions = async (studentId) => {
+  const result = await Session.updateMany(
+    {
+      studentId: studentId,
+      revokedAt: null,
+    },
+    {
+      $set: {
+        revokedAt: new Date(),
+      },
+    },
+  );
+
+  return result.modifiedCount;
+};
+
+module.exports = {
+  registerStudent,
+  loginStudent,
+  refreshStudentSession,
+  revokeStudentSession,
+  revokeAllStudentSessions,
+};
