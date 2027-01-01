@@ -14,7 +14,7 @@ The project focuses on making communication and information sharing within a col
 - To improve communication among students.
 - To help students stay updated about college activities and events.
 - To encourage student interaction and collaboration.
-- To create a common platform for the college community.
+- To create a common platform for the college community. 
 
 ## Features
 
